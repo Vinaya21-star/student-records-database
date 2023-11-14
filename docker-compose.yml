@@ -1,0 +1,26 @@
+# The Docker route. NOT RUN by the author: this project was built and measured
+# with scripts/cluster.sh, because the Docker socket was not available.
+#
+#   docker compose up -d --wait
+#   export DATABASE_URL=postgresql://records:records@127.0.0.1:54329/postgres
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: records
+      POSTGRES_PASSWORD: records   # local throwaway database, bound to loopback only
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:54329:5432"
+    # Parallel queries use shared memory; Docker's default of 64 MB is too small.
+    shm_size: 256mb
+    volumes:
+      - data:/var/lib/postgresql   # PostgreSQL 18 images mount here, not .../data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U records -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  data:

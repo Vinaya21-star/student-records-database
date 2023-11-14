@@ -1,6 +1,6 @@
 import pytest
 
-from records.db import database_url
+from records.db import connect, database_url
 
 
 def test_environment_variable_wins_over_local_cluster(tmp_path):
@@ -18,3 +18,8 @@ def test_local_cluster_is_the_default(tmp_path):
 def test_no_database_gives_a_clear_error(tmp_path):
     with pytest.raises(RuntimeError, match="make start"):
         database_url({}, tmp_path / "missing")
+
+
+def test_throwaway_database_is_reachable(test_url):
+    with connect(test_url) as conn:
+        assert conn.info.dbname == "student_records_test"
