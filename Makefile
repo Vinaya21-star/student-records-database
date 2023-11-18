@@ -1,6 +1,6 @@
 PYTHON := .venv/bin/python
 
-.PHONY: database start stop destroy test
+.PHONY: database queries start stop destroy test
 
 # The marker file is newer than requirements.txt only after a complete install.
 .venv/installed: requirements.txt
@@ -11,6 +11,9 @@ PYTHON := .venv/bin/python
 # Create and fill everything, starting from a fresh clone.
 database: .venv/installed start
 	$(PYTHON) -m records.build
+
+queries: .venv/installed start
+	$(PYTHON) -m records.queries
 
 # With DATABASE_URL set, the server is somebody else's job (Docker, for example).
 start:
