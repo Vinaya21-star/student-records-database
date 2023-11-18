@@ -1,12 +1,16 @@
 PYTHON := .venv/bin/python
 
-.PHONY: start stop destroy test
+.PHONY: database start stop destroy test
 
 # The marker file is newer than requirements.txt only after a complete install.
 .venv/installed: requirements.txt
 	python3 -m venv .venv
 	$(PYTHON) -m pip install --quiet --disable-pip-version-check -r requirements.txt
 	touch $@
+
+# Create and fill everything, starting from a fresh clone.
+database: .venv/installed start
+	$(PYTHON) -m records.build
 
 # With DATABASE_URL set, the server is somebody else's job (Docker, for example).
 start:
