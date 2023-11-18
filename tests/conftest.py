@@ -18,3 +18,11 @@ def test_url():
     yield conninfo.make_conninfo(server, dbname=TEST_DATABASE)
     with psycopg.connect(server, autocommit=True) as conn:
         conn.execute(sql.SQL("DROP DATABASE {}").format(name))
+
+
+@pytest.fixture
+def conn(test_url):
+    """A connection to an empty copy of the schema, rebuilt for every test."""
+    with db.connect(test_url, autocommit=True) as conn:
+        db.create_schema(conn)
+        yield conn

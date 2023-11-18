@@ -22,3 +22,9 @@ def database_url(environ=os.environ, url_file=LOCAL_URL_FILE):
 
 def connect(url=None, **options):
     return psycopg.connect(url or database_url(), **options)
+
+
+def create_schema(conn):
+    """Drop our four tables if they exist, then create them empty."""
+    conn.execute("DROP TABLE IF EXISTS enrolments, offerings, courses, students")
+    conn.execute((REPO / "sql" / "schema.sql").read_text())
