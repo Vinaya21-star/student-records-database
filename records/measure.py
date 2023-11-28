@@ -31,7 +31,13 @@ class Version(NamedTuple):
 
 
 # Queries that are not listed here are measured once, without extra indexes.
+# sql/before/ keeps the first wording of each query that was rewritten.
 COMPARISONS = {
+    "02_offering_sizes": [
+        Version("before", "before/02_offering_sizes.sql"),
+        Version("index", "before/02_offering_sizes.sql", ("enrolments_offering_id_idx",)),
+        Version("rewrite", "queries/02_offering_sizes.sql", ("enrolments_offering_id_idx",)),
+    ],
     "03_free_places": [
         Version("before", "queries/03_free_places.sql"),
         Version("index", "queries/03_free_places.sql", ("enrolments_offering_id_idx",)),
