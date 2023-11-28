@@ -1,0 +1,47 @@
+Query:      04b_student_averages
+State:      primary keys and unique constraints only
+Median:     486.6 ms of 9 runs, after one discarded run
+All runs:   498.5, 485.5, 487.1, 496.7, 476.8, 484.9, 477.9, 486.6, 490.9
+PostgreSQL: server_version=18.7, shared_buffers=128MB, work_mem=4MB, max_parallel_workers_per_gather=2, jit=on
+
+Finalize GroupAggregate  (cost=63439.67..91036.84 rows=85303 width=48) (actual time=348.065..481.891 rows=97033.00 loops=1)
+  Group Key: e.student_id
+  Buffers: shared hit=7427, temp read=6936 written=10286
+  ->  Gather Merge  (cost=63439.67..87283.51 rows=204727 width=48) (actual time=348.051..385.650 rows=273860.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=7427, temp read=6936 written=10286
+        ->  Sort  (cost=62439.65..62652.91 rows=85303 width=48) (actual time=335.398..343.427 rows=91286.67 loops=3)
+              Sort Key: e.student_id
+              Sort Method: external merge  Disk: 8496kB
+              Buffers: shared hit=7427, temp read=6936 written=10286
+              Worker 0:  Sort Method: external merge  Disk: 8152kB
+              Worker 1:  Sort Method: external merge  Disk: 8304kB
+              ->  Partial HashAggregate  (cost=46879.10..52828.20 rows=85303 width=48) (actual time=209.714..308.375 rows=91286.67 loops=3)
+                    Group Key: e.student_id
+                    Planned Partitions: 4  Batches: 5  Memory Usage: 8497kB  Disk Usage: 11632kB
+                    Buffers: shared hit=7411, temp read=3817 written=7161
+                    Worker 0:  Batches: 5  Memory Usage: 8241kB  Disk Usage: 11480kB
+                    Worker 1:  Batches: 5  Memory Usage: 8241kB  Disk Usage: 11568kB
+                    ->  Hash Join  (cost=66.50..13806.16 rows=416667 width=18) (actual time=0.393..104.504 rows=333333.33 loops=3)
+                          Hash Cond: (o.course_id = c.id)
+                          Buffers: shared hit=7411
+                          ->  Hash Join  (cost=60.00..12682.73 rows=416667 width=22) (actual time=0.337..64.909 rows=333333.33 loops=3)
+                                Hash Cond: (e.offering_id = o.id)
+                                Buffers: shared hit=7405
+                                ->  Parallel Seq Scan on enrolments e  (cost=0.00..11526.67 rows=416667 width=22) (actual time=0.006..14.771 rows=333333.33 loops=3)
+                                      Buffers: shared hit=7360
+                                ->  Hash  (cost=35.00..35.00 rows=2000 width=16) (actual time=0.321..0.321 rows=2000.00 loops=3)
+                                      Buckets: 2048  Batches: 1  Memory Usage: 110kB
+                                      Buffers: shared hit=45
+                                      ->  Seq Scan on offerings o  (cost=0.00..35.00 rows=2000 width=16) (actual time=0.005..0.131 rows=2000.00 loops=3)
+                                            Buffers: shared hit=45
+                          ->  Hash  (cost=4.00..4.00 rows=200 width=12) (actual time=0.047..0.048 rows=200.00 loops=3)
+                                Buckets: 1024  Batches: 1  Memory Usage: 18kB
+                                Buffers: shared hit=6
+                                ->  Seq Scan on courses c  (cost=0.00..4.00 rows=200 width=12) (actual time=0.010..0.026 rows=200.00 loops=3)
+                                      Buffers: shared hit=6
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.237 ms
+Execution Time: 486.591 ms
