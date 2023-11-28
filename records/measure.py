@@ -1,23 +1,42 @@
-"""Time the queries and save their plans under plans/.
+"""Compare versions of a query and save their plans under plans/.
 
     python -m records.measure                 every query
     python -m records.measure 05_top_three    one query
 
-A query runs once to fill the cache, and that run is thrown away. Then it runs
-RUNS times and the plan of the median run is saved.
+A version runs once to fill the cache, and that run is thrown away. Then it
+runs RUNS times and the plan of the median run is saved. After the last version
+the first one is measured again: if it is still slow, the improvement came from
+the change and not from a cache that was warmer by then.
 """
 
 import re
 import sys
+from typing import NamedTuple
 
 from psycopg import sql
 
 from records import db, queries
 
+SQL_DIR = db.REPO / "sql"
 PLAN_DIR = db.REPO / "plans"
 RUNS = 9
 
 SETTINGS = ["server_version", "shared_buffers", "work_mem", "max_parallel_workers_per_gather", "jit"]
+
+
+class Version(NamedTuple):
+    label: str
+    query_file: str  # under sql/
+    indexes: tuple[str, ...] = ()  # besides those of the constraints
+
+
+# Queries that are not listed here are measured once, without extra indexes.
+COMPARISONS = {
+    "03_free_places": [
+        Version("before", "queries/03_free_places.sql"),
+        Version("index", "queries/03_free_places.sql", ("enrolments_offering_id_idx",)),
+    ],
+}
 
 
 def explain(conn, query, parameters):
@@ -41,29 +60,61 @@ def median(times):
     return sorted(times)[len(times) // 2]
 
 
-def save(conn, path, name, label, times, plan):
+def use_only(conn, indexes):
+    """Leave exactly these of our indexes in place, so no other one can help."""
+    for name in db.index_names():
+        conn.execute(sql.SQL("DROP INDEX IF EXISTS {}").format(sql.Identifier(name)))
+    for name in indexes:
+        db.create_index(conn, name)
+
+
+def require_same_rows(conn, name, versions):
+    """A rewrite that is fast but wrong is worth nothing."""
+    texts = {(SQL_DIR / version.query_file).read_text() for version in versions}
+    answers = [conn.execute(text, queries.PARAMETERS[name]).fetchall() for text in texts]
+    if any(answer != answers[0] for answer in answers):
+        raise SystemExit(f"{name}: the versions return different rows")
+
+
+def report(conn, name, version, times, plan):
     settings = [f"{key}={conn.execute('SELECT current_setting(%s)', (key,)).fetchone()[0]}" for key in SETTINGS]
     lines = [
-        f"Query:      {name} {queries.PARAMETERS[name] or ''}".rstrip(),
-        f"State:      {label}",
-        f"Median:     {median(times):.1f} ms of {len(times)} runs, after one discarded run",
-        f"All runs:   {', '.join(f'{t:.1f}' for t in times)}",
-        f"PostgreSQL: {', '.join(settings)}",
+        f"Query:         sql/{version.query_file} {queries.PARAMETERS[name] or ''}".rstrip(),
+        f"Extra indexes: {', '.join(version.indexes) or 'none'}",
+        f"Median:        {median(times):.1f} ms of {len(times)} runs, after one discarded run",
+        f"All runs:      {', '.join(f'{t:.1f}' for t in times)}",
+        f"PostgreSQL:    {', '.join(settings)}",
         "",
         plan,
         "",
     ]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(lines))
+    return "\n".join(lines)
+
+
+def compare(conn, name):
+    versions = COMPARISONS.get(name, [Version("before", f"queries/{name}.sql")])
+    require_same_rows(conn, name, versions)
+    if len(versions) > 1:
+        versions = [*versions, versions[0]._replace(label="before_again")]
+
+    folder = PLAN_DIR / name
+    folder.mkdir(parents=True, exist_ok=True)
+    for number, version in enumerate(versions, start=1):
+        use_only(conn, version.indexes)
+        query = (SQL_DIR / version.query_file).read_text()
+        times, plan = measure(conn, query, queries.PARAMETERS[name])
+        (folder / f"{number}_{version.label}.txt").write_text(report(conn, name, version, times, plan))
+        print(f"{name:22}{version.label:14}{median(times):9.1f} ms  (from {min(times):.1f} to {max(times):.1f})")
 
 
 def main():
     names = sys.argv[1:] or list(queries.PARAMETERS)
     with db.connect(autocommit=True) as conn:
-        for name in names:
-            times, plan = measure(conn, queries.read(name), queries.PARAMETERS[name])
-            save(conn, PLAN_DIR / name / "1_before.txt", name, "primary keys and unique constraints only", times, plan)
-            print(f"{name:22} {median(times):9.1f} ms  (from {min(times):.1f} to {max(times):.1f})")
+        try:
+            for name in names:
+                compare(conn, name)
+        finally:
+            use_only(conn, db.index_names())
 
 
 if __name__ == "__main__":

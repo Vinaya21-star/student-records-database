@@ -7,6 +7,9 @@ import psycopg
 
 REPO = Path(__file__).resolve().parent.parent
 
+# One file per index, named after the index it creates.
+INDEX_DIR = REPO / "sql" / "indexes"
+
 # scripts/cluster.sh writes the address of the private cluster here.
 LOCAL_URL_FILE = REPO / ".pg" / "url"
 
@@ -28,3 +31,11 @@ def create_schema(conn):
     """Drop our four tables if they exist, then create them empty."""
     conn.execute("DROP TABLE IF EXISTS enrolments, offerings, courses, students")
     conn.execute((REPO / "sql" / "schema.sql").read_text())
+
+
+def index_names():
+    return sorted(path.stem for path in INDEX_DIR.glob("*.sql"))
+
+
+def create_index(conn, name):
+    conn.execute((INDEX_DIR / f"{name}.sql").read_text())

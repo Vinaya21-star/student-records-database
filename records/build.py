@@ -57,6 +57,9 @@ def load(conn, university):
         copy_rows(conn, COPY_OFFERINGS, university.offerings)
         copy_rows(conn, COPY_ENROLMENTS, university.enrolments)
         conn.execute(RESET_ID_COUNTERS)
+        # Building an index once over all rows beats updating it for every row.
+        for index in db.index_names():
+            db.create_index(conn, index)
     # ANALYZE gives the planner its statistics. VACUUM marks pages as visible
     # to everyone, without which an index-only scan must still read the table.
     # VACUUM cannot run inside a transaction.

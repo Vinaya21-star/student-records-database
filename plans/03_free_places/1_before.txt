@@ -1,40 +1,40 @@
-Query:      03_free_places {'year': 2025, 'semester': 2}
-State:      primary keys and unique constraints only
-Median:     89.2 ms of 9 runs, after one discarded run
-All runs:   96.2, 89.2, 88.3, 91.3, 88.0, 86.1, 86.9, 90.1, 89.6
-PostgreSQL: server_version=18.7, shared_buffers=128MB, work_mem=4MB, max_parallel_workers_per_gather=2, jit=on
+Query:         sql/queries/03_free_places.sql {'year': 2025, 'semester': 2}
+Extra indexes: none
+Median:        81.0 ms of 9 runs, after one discarded run
+All runs:      82.6, 80.6, 81.0, 80.6, 80.9, 80.9, 81.4, 81.0, 81.0
+PostgreSQL:    server_version=18.7, shared_buffers=128MB, work_mem=4MB, max_parallel_workers_per_gather=2, jit=on
 
-Sort  (cost=21304.91..21322.41 rows=7000 width=26) (actual time=89.181..89.185 rows=77.00 loops=1)
+Sort  (cost=21304.91..21322.41 rows=7000 width=26) (actual time=80.902..80.906 rows=77.00 loops=1)
   Sort Key: ((o.capacity - count(e.student_id))) DESC, o.id
   Sort Method: quicksort  Memory: 28kB
   Buffers: shared hit=7377
-  ->  HashAggregate  (cost=20577.85..20857.85 rows=7000 width=26) (actual time=89.121..89.167 rows=77.00 loops=1)
+  ->  HashAggregate  (cost=20577.85..20857.85 rows=7000 width=26) (actual time=80.840..80.888 rows=77.00 loops=1)
         Group Key: o.id, c.code
         Filter: (count(e.student_id) < o.capacity)
         Batches: 1  Memory Usage: 545kB
         Rows Removed by Filter: 24
         Buffers: shared hit=7377
-        ->  Hash Join  (cost=52.81..20184.10 rows=52500 width=26) (actual time=71.581..83.575 rows=52721.00 loops=1)
+        ->  Hash Join  (cost=52.81..20184.10 rows=52500 width=26) (actual time=64.541..75.714 rows=52721.00 loops=1)
               Hash Cond: (o.course_id = c.id)
               Buffers: shared hit=7377
-              ->  Hash Right Join  (cost=46.31..20036.88 rows=52500 width=28) (actual time=71.547..78.562 rows=52721.00 loops=1)
+              ->  Hash Right Join  (cost=46.31..20036.88 rows=52500 width=28) (actual time=64.511..71.058 rows=52721.00 loops=1)
                     Hash Cond: (e.offering_id = o.id)
                     Buffers: shared hit=7375
-                    ->  Seq Scan on enrolments e  (cost=0.00..17360.00 rows=1000000 width=16) (actual time=0.002..28.970 rows=1000000.00 loops=1)
+                    ->  Seq Scan on enrolments e  (cost=0.00..17360.00 rows=1000000 width=16) (actual time=0.002..26.602 rows=1000000.00 loops=1)
                           Buffers: shared hit=7360
-                    ->  Hash  (cost=45.00..45.00 rows=105 width=20) (actual time=0.085..0.085 rows=101.00 loops=1)
+                    ->  Hash  (cost=45.00..45.00 rows=105 width=20) (actual time=0.076..0.077 rows=101.00 loops=1)
                           Buckets: 1024  Batches: 1  Memory Usage: 14kB
                           Buffers: shared hit=15
-                          ->  Seq Scan on offerings o  (cost=0.00..45.00 rows=105 width=20) (actual time=0.069..0.077 rows=101.00 loops=1)
+                          ->  Seq Scan on offerings o  (cost=0.00..45.00 rows=105 width=20) (actual time=0.063..0.070 rows=101.00 loops=1)
                                 Filter: ((year = '2025'::smallint) AND (semester = '2'::smallint))
                                 Rows Removed by Filter: 1899
                                 Buffers: shared hit=15
-              ->  Hash  (cost=4.00..4.00 rows=200 width=14) (actual time=0.031..0.031 rows=200.00 loops=1)
+              ->  Hash  (cost=4.00..4.00 rows=200 width=14) (actual time=0.027..0.027 rows=200.00 loops=1)
                     Buckets: 1024  Batches: 1  Memory Usage: 18kB
                     Buffers: shared hit=2
-                    ->  Seq Scan on courses c  (cost=0.00..4.00 rows=200 width=14) (actual time=0.004..0.015 rows=200.00 loops=1)
+                    ->  Seq Scan on courses c  (cost=0.00..4.00 rows=200 width=14) (actual time=0.005..0.013 rows=200.00 loops=1)
                           Buffers: shared hit=2
 Planning:
   Buffers: shared hit=16
-Planning Time: 0.225 ms
-Execution Time: 89.229 ms
+Planning Time: 0.222 ms
+Execution Time: 80.954 ms
