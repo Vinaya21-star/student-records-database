@@ -18,6 +18,10 @@ PARAMETERS = {
     "03_free_places": {"year": 2025, "semester": 2},
     "04a_course_averages": {},
     "04b_student_averages": {},
+    "05_top_three": {},
+    "06_never_enrolled": {},
+    "07_year_on_year": {},
+    "08_course_pairs": {"pairs": 20},
 }
 
 

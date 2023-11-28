@@ -93,3 +93,55 @@ def test_weighted_average_skips_the_credits_of_missing_grades(small):
 def test_student_with_no_grades_has_no_average(small):
     small.execute("UPDATE enrolments SET grade = NULL WHERE student_id = %s", (ANA,))
     assert queries.run(small, "04b_student_averages").fetchone() == (ANA, None, 0)
+
+
+def test_top_three_keeps_everybody_who_ties(small):
+    rows = queries.run(small, "05_top_three").fetchall()
+    assert rows == [
+        (1, 1, ANA, 80),
+        (1, 1, CAT, 80),
+        (1, 3, DAN, 60),  # two students share first place, so the next place is third
+        (2, 1, ANA, 50),  # Ben's missing grade is not a result
+        (3, 1, BEN, 45),
+    ]
+
+
+def test_top_three_includes_a_tie_for_third_place(small):
+    small.execute("UPDATE enrolments SET grade = 60 WHERE student_id = %s AND offering_id = 1", (BEN,))
+    rows = queries.run(small, "05_top_three").fetchall()
+    assert [row for row in rows if row[0] == 1] == [
+        (1, 1, ANA, 80),
+        (1, 1, CAT, 80),
+        (1, 3, BEN, 60),
+        (1, 3, DAN, 60),
+    ]
+
+
+def test_never_enrolled(small):
+    assert queries.run(small, "06_never_enrolled").fetchall() == [(EVE, "Eve", 2023)]
+
+
+def test_year_on_year_change(small):
+    assert queries.run(small, "07_year_on_year").fetchall() == [
+        ("CS101", 2023, Decimal("62.50"), None, None),
+        ("CS101", 2024, Decimal("45.00"), Decimal("62.50"), Decimal("-17.50")),
+        ("CS102", 2023, Decimal("50.00"), None, None),
+    ]
+
+
+def test_year_on_year_does_not_compare_across_a_gap(small):
+    small.execute("UPDATE offerings SET year = 2025 WHERE id = 3")
+    rows = queries.run(small, "07_year_on_year").fetchall()
+    assert rows[1] == ("CS101", 2025, Decimal("45.00"), None, None)
+
+
+def test_course_pairs_count_each_student_once(small):
+    assert queries.run(small, "08_course_pairs").fetchall() == [
+        ("CS101", "CS102", 2),  # Ana and Ben, although Ben took CS101 twice
+        ("CS101", "MA101", 2),  # Ana and Dan
+        ("CS102", "MA101", 1),  # Ana
+    ]
+
+
+def test_course_pairs_can_be_limited(small):
+    assert len(queries.run(small, "08_course_pairs", pairs=1).fetchall()) == 1
