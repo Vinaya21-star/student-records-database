@@ -1,57 +1,57 @@
-Query:      07_year_on_year
-State:      primary keys and unique constraints only
-Median:     130.6 ms of 9 runs, after one discarded run
-All runs:   130.2, 137.7, 136.8, 130.4, 123.8, 130.6, 131.8, 135.3, 128.5
-PostgreSQL: server_version=18.7, shared_buffers=128MB, work_mem=4MB, max_parallel_workers_per_gather=2, jit=on
+Query:         sql/queries/07_year_on_year.sql
+Extra indexes: none
+Median:        93.0 ms of 9 runs, after one discarded run
+All runs:      96.2, 91.9, 93.5, 92.9, 92.3, 94.3, 92.4, 96.1, 93.0
+PostgreSQL:    server_version=18.7, shared_buffers=128MB, work_mem=4MB, max_parallel_workers_per_gather=2, jit=on
 
-Sort  (cost=16610.44..16610.94 rows=200 width=106) (actual time=129.432..130.451 rows=1749.00 loops=1)
+Sort  (cost=16610.44..16610.94 rows=200 width=106) (actual time=92.200..92.851 rows=1749.00 loops=1)
   Sort Key: c.code, o.year
   Sort Method: quicksort  Memory: 130kB
   Buffers: shared hit=7437
-  ->  Hash Join  (cost=16530.05..16602.79 rows=200 width=106) (actual time=123.720..129.337 rows=1749.00 loops=1)
+  ->  Hash Join  (cost=16530.05..16602.79 rows=200 width=106) (actual time=88.263..92.056 rows=1749.00 loops=1)
         Hash Cond: (o.course_id = c.id)
         Buffers: shared hit=7437
-        ->  WindowAgg  (cost=16523.55..16591.76 rows=200 width=76) (actual time=123.681..128.505 rows=1749.00 loops=1)
+        ->  WindowAgg  (cost=16523.55..16591.76 rows=200 width=76) (actual time=88.233..91.495 rows=1749.00 loops=1)
               Window: by_year AS (PARTITION BY o.course_id ORDER BY o.year)
               Storage: Memory  Maximum Storage: 17kB
               Buffers: shared hit=7435
-              ->  Finalize GroupAggregate  (cost=16523.55..16586.76 rows=200 width=44) (actual time=123.669..127.569 rows=1749.00 loops=1)
+              ->  Finalize GroupAggregate  (cost=16523.55..16586.76 rows=200 width=44) (actual time=88.225..90.855 rows=1749.00 loops=1)
                     Group Key: o.course_id, o.year
                     Buffers: shared hit=7435
-                    ->  Gather Merge  (cost=16523.55..16579.46 rows=480 width=44) (actual time=123.655..125.397 rows=5247.00 loops=1)
+                    ->  Gather Merge  (cost=16523.55..16579.46 rows=480 width=44) (actual time=88.216..89.341 rows=5247.00 loops=1)
                           Workers Planned: 2
                           Workers Launched: 2
                           Buffers: shared hit=7435
-                          ->  Sort  (cost=15523.53..15524.03 rows=200 width=44) (actual time=116.878..116.997 rows=1749.00 loops=3)
+                          ->  Sort  (cost=15523.53..15524.03 rows=200 width=44) (actual time=86.114..86.186 rows=1749.00 loops=3)
                                 Sort Key: o.course_id, o.year
                                 Sort Method: quicksort  Memory: 212kB
                                 Buffers: shared hit=7435
                                 Worker 0:  Sort Method: quicksort  Memory: 212kB
                                 Worker 1:  Sort Method: quicksort  Memory: 212kB
-                                ->  Partial HashAggregate  (cost=15513.39..15515.89 rows=200 width=44) (actual time=115.931..116.417 rows=1749.00 loops=3)
+                                ->  Partial HashAggregate  (cost=15513.39..15515.89 rows=200 width=44) (actual time=85.400..85.759 rows=1749.00 loops=3)
                                       Group Key: o.course_id, o.year
                                       Batches: 1  Memory Usage: 969kB
                                       Buffers: shared hit=7405
                                       Worker 0:  Batches: 1  Memory Usage: 969kB
                                       Worker 1:  Batches: 1  Memory Usage: 1001kB
-                                      ->  Hash Join  (cost=60.00..12606.30 rows=387611 width=18) (actual time=0.338..60.950 rows=309467.00 loops=3)
+                                      ->  Hash Join  (cost=60.00..12606.30 rows=387611 width=18) (actual time=0.374..45.678 rows=309467.00 loops=3)
                                             Hash Cond: (e.offering_id = o.id)
                                             Buffers: shared hit=7405
-                                            ->  Parallel Seq Scan on enrolments e  (cost=0.00..11526.67 rows=387611 width=14) (actual time=0.010..20.969 rows=309467.00 loops=3)
+                                            ->  Parallel Seq Scan on enrolments e  (cost=0.00..11526.67 rows=387611 width=14) (actual time=0.009..15.801 rows=309467.00 loops=3)
                                                   Filter: (grade IS NOT NULL)
                                                   Rows Removed by Filter: 23866
                                                   Buffers: shared hit=7360
-                                            ->  Hash  (cost=35.00..35.00 rows=2000 width=20) (actual time=0.319..0.320 rows=2000.00 loops=3)
+                                            ->  Hash  (cost=35.00..35.00 rows=2000 width=20) (actual time=0.345..0.345 rows=2000.00 loops=3)
                                                   Buckets: 2048  Batches: 1  Memory Usage: 126kB
                                                   Buffers: shared hit=45
-                                                  ->  Seq Scan on offerings o  (cost=0.00..35.00 rows=2000 width=20) (actual time=0.005..0.128 rows=2000.00 loops=3)
+                                                  ->  Seq Scan on offerings o  (cost=0.00..35.00 rows=2000 width=20) (actual time=0.008..0.133 rows=2000.00 loops=3)
                                                         Buffers: shared hit=45
-        ->  Hash  (cost=4.00..4.00 rows=200 width=14) (actual time=0.034..0.035 rows=200.00 loops=1)
+        ->  Hash  (cost=4.00..4.00 rows=200 width=14) (actual time=0.027..0.027 rows=200.00 loops=1)
               Buckets: 1024  Batches: 1  Memory Usage: 18kB
               Buffers: shared hit=2
-              ->  Seq Scan on courses c  (cost=0.00..4.00 rows=200 width=14) (actual time=0.005..0.016 rows=200.00 loops=1)
+              ->  Seq Scan on courses c  (cost=0.00..4.00 rows=200 width=14) (actual time=0.005..0.014 rows=200.00 loops=1)
                     Buffers: shared hit=2
 Planning:
   Buffers: shared hit=6
-Planning Time: 0.250 ms
-Execution Time: 130.557 ms
+Planning Time: 0.202 ms
+Execution Time: 93.035 ms
