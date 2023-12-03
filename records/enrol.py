@@ -35,6 +35,12 @@ class Result(Enum):
 
 def enrol(conn, student_id, offering_id):
     """Take one place, or say why not. Runs as its own transaction."""
+    return enrol_reading_capacity_with(LOCK_OFFERING, conn, student_id, offering_id)
+
+
+def enrol_reading_capacity_with(capacity_query, conn, student_id, offering_id):
+    """The steps of enrol(). Only the overfill experiment passes another query,
+    so that the missing FOR UPDATE is the one thing that differs."""
     # Inside a caller's transaction we could not choose the isolation level,
     # and the lock would be held until the caller finished.
     if conn.info.transaction_status != TransactionStatus.IDLE:
@@ -45,7 +51,7 @@ def enrol(conn, student_id, offering_id):
         # early returns have written nothing, so committing only frees the lock.
         with conn.transaction():
             conn.execute(READ_COMMITTED)
-            offering = conn.execute(LOCK_OFFERING, (offering_id,)).fetchone()
+            offering = conn.execute(capacity_query, (offering_id,)).fetchone()
             if offering is None:
                 return Result.NO_SUCH_OFFERING
             # Asked before the count, so that a student who already has a place

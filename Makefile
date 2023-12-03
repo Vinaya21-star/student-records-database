@@ -1,6 +1,6 @@
 PYTHON := .venv/bin/python
 
-.PHONY: database queries start stop destroy test
+.PHONY: database queries measure race start stop destroy test
 
 # The marker file is newer than requirements.txt only after a complete install.
 .venv/installed: requirements.txt
@@ -14,6 +14,14 @@ database: .venv/installed start
 
 queries: .venv/installed start
 	$(PYTHON) -m records.queries
+
+# Rewrites the plans in plans/. Takes about two minutes.
+measure: .venv/installed start
+	$(PYTHON) -m records.measure
+
+# Rewrites results/overfill.txt.
+race: .venv/installed start
+	$(PYTHON) -m records.race
 
 # With DATABASE_URL set, the server is somebody else's job (Docker, for example).
 start:
