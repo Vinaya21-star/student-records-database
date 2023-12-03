@@ -1,13 +1,16 @@
 -- Top 3 students in each offering.
--- RANK() gives equal grades the same rank, so a tie for third place returns
--- everybody who shares it. ROW_NUMBER() would drop one of them at random.
+-- With an index sorted by grade, the best rows of an offering come first, so
+-- each offering needs only a few index entries instead of all its rows.
+-- WITH TIES also returns everybody who shares third place, which is the same
+-- as RANK() <= 3. RANK() itself is still there to number the places.
 -- Ungraded rows are filtered out, because DESC sorts NULL above every grade.
-SELECT offering_id, place, student_id, grade
-FROM (
-  SELECT offering_id, student_id, grade,
-         rank() OVER (PARTITION BY offering_id ORDER BY grade DESC) AS place
-  FROM enrolments
-  WHERE grade IS NOT NULL
-) AS ranked
-WHERE place <= 3
+SELECT o.id AS offering_id, best.place, best.student_id, best.grade
+FROM offerings o
+CROSS JOIN LATERAL (
+  SELECT e.student_id, e.grade, rank() OVER (ORDER BY e.grade DESC) AS place
+  FROM enrolments e
+  WHERE e.offering_id = o.id AND e.grade IS NOT NULL
+  ORDER BY e.grade DESC
+  FETCH FIRST 3 ROWS WITH TIES
+) AS best
 ORDER BY offering_id, place, student_id;

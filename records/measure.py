@@ -43,6 +43,11 @@ COMPARISONS = {
         Version("index", "before/03_free_places.sql", ("enrolments_offering_id_idx",)),
         Version("index_only", "queries/03_free_places.sql", ("enrolments_offering_id_idx",)),
     ],
+    "05_top_three": [
+        Version("before", "before/05_top_three.sql"),
+        Version("index", "before/05_top_three.sql", ("enrolments_offering_id_grade_idx",)),
+        Version("index_and_rewrite", "queries/05_top_three.sql", ("enrolments_offering_id_grade_idx",)),
+    ],
 }
 
 

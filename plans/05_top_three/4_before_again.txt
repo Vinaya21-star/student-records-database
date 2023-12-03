@@ -1,0 +1,32 @@
+Query:         sql/before/05_top_three.sql
+Extra indexes: none
+Median:        475.1 ms of 9 runs, after one discarded run
+All runs:      474.2, 475.1, 473.4, 477.7, 471.8, 498.6, 482.6, 472.0, 480.6
+PostgreSQL:    server_version=18.7, shared_buffers=128MB, work_mem=4MB, max_parallel_workers_per_gather=2, jit=on
+
+Incremental Sort  (cost=128696.43..209456.00 rows=930267 width=30) (actual time=371.476..472.843 rows=6318.00 loops=1)
+  Sort Key: ranked.offering_id, ranked.place, ranked.student_id
+  Presorted Key: ranked.offering_id
+  Full-sort Groups: 190  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=7360, temp read=3865 written=3879
+  ->  Subquery Scan on ranked  (cost=128661.87..156569.86 rows=930267 width=30) (actual time=371.155..471.889 rows=6318.00 loops=1)
+        Buffers: shared hit=7360, temp read=3865 written=3879
+        ->  WindowAgg  (cost=128661.87..147267.19 rows=930267 width=30) (actual time=371.153..471.531 rows=6318.00 loops=1)
+              Window: w1 AS (PARTITION BY enrolments.offering_id ORDER BY enrolments.grade ROWS UNBOUNDED PRECEDING)
+              Run Condition: (rank() OVER w1 <= 3)
+              Storage: Memory  Maximum Storage: 17kB
+              Buffers: shared hit=7360, temp read=3865 written=3879
+              ->  Sort  (cost=128661.85..130987.51 rows=930267 width=22) (actual time=371.134..438.832 rows=928401.00 loops=1)
+                    Sort Key: enrolments.offering_id, enrolments.grade DESC
+                    Sort Method: external merge  Disk: 30920kB
+                    Buffers: shared hit=7360, temp read=3865 written=3879
+                    ->  Seq Scan on enrolments  (cost=0.00..17360.00 rows=930267 width=22) (actual time=2.375..47.464 rows=928401.00 loops=1)
+                          Filter: (grade IS NOT NULL)
+                          Rows Removed by Filter: 71599
+                          Buffers: shared hit=7360
+Planning Time: 0.065 ms
+JIT:
+  Functions: 10
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.242 ms (Deform 0.081 ms), Inlining 0.000 ms, Optimization 0.116 ms, Emission 2.266 ms, Total 2.623 ms
+Execution Time: 475.127 ms
