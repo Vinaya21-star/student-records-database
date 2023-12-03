@@ -7,7 +7,8 @@ import psycopg
 
 REPO = Path(__file__).resolve().parent.parent
 
-# One file per index, named after the index it creates.
+# One file per index, named after the index it creates. Those in rejected/ were
+# measured and are not built.
 INDEX_DIR = REPO / "sql" / "indexes"
 
 # scripts/cluster.sh writes the address of the private cluster here.

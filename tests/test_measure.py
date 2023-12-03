@@ -21,10 +21,12 @@ def test_measure_reports_every_run_and_the_plan_of_the_median(filled):
 def test_only_the_named_indexes_are_left_in_place(filled):
     def present():
         rows = filled.execute("SELECT indexname FROM pg_indexes WHERE schemaname = 'public'")
-        return {name for (name,) in rows} & set(db.index_names())
+        return {name for (name,) in rows if name.endswith("_idx")}
 
     measure.use_only(filled, [])
     assert present() == set()
+    measure.use_only(filled, ["rejected/enrolments_student_grade_idx"])
+    assert present() == {"enrolments_student_grade_idx"}
     measure.use_only(filled, db.index_names())
     assert present() == set(db.index_names())
 

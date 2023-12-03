@@ -43,6 +43,10 @@ COMPARISONS = {
         Version("index", "before/03_free_places.sql", ("enrolments_offering_id_idx",)),
         Version("index_only", "queries/03_free_places.sql", ("enrolments_offering_id_idx",)),
     ],
+    "04b_student_averages": [
+        Version("before", "queries/04b_student_averages.sql"),
+        Version("index", "queries/04b_student_averages.sql", ("rejected/enrolments_student_grade_idx",)),
+    ],
     "05_top_three": [
         Version("before", "before/05_top_three.sql"),
         Version("index", "before/05_top_three.sql", ("enrolments_offering_id_grade_idx",)),
@@ -74,8 +78,8 @@ def median(times):
 
 def use_only(conn, indexes):
     """Leave exactly these of our indexes in place, so no other one can help."""
-    for name in db.index_names():
-        conn.execute(sql.SQL("DROP INDEX IF EXISTS {}").format(sql.Identifier(name)))
+    for path in db.INDEX_DIR.rglob("*.sql"):
+        conn.execute(sql.SQL("DROP INDEX IF EXISTS {}").format(sql.Identifier(path.stem)))
     for name in indexes:
         db.create_index(conn, name)
 
