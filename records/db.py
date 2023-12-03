@@ -1,9 +1,11 @@
 """Where the database is and how to connect to it."""
 
 import os
+from contextlib import contextmanager
 from pathlib import Path
 
 import psycopg
+from psycopg import conninfo, sql
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -26,6 +28,21 @@ def database_url(environ=os.environ, url_file=LOCAL_URL_FILE):
 
 def connect(url=None, **options):
     return psycopg.connect(url or database_url(), **options)
+
+
+@contextmanager
+def temporary_database(name):
+    """Create an empty database, yield its address, and drop it afterwards."""
+    server = database_url()
+    identifier = sql.Identifier(name)
+    with connect(server, autocommit=True) as conn:
+        conn.execute(sql.SQL("DROP DATABASE IF EXISTS {}").format(identifier))
+        conn.execute(sql.SQL("CREATE DATABASE {}").format(identifier))
+    try:
+        yield conninfo.make_conninfo(server, dbname=name)
+    finally:
+        with connect(server, autocommit=True) as conn:
+            conn.execute(sql.SQL("DROP DATABASE {}").format(identifier))
 
 
 def create_schema(conn):
