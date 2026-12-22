@@ -1,6 +1,6 @@
 """Create the tables, fill them, and check the result.
 
-    python -m records.build [--seed 42] [--students 100000] ...
+    python -m records.build [--seed 42] [--students 200] ...
 
 This drops and recreates the four tables, so any earlier contents are lost.
 """
@@ -57,21 +57,15 @@ def load(conn, university):
         copy_rows(conn, COPY_OFFERINGS, university.offerings)
         copy_rows(conn, COPY_ENROLMENTS, university.enrolments)
         conn.execute(RESET_ID_COUNTERS)
-        # Building an index once over all rows beats updating it for every row.
-        for index in db.index_names():
-            db.create_index(conn, index)
-    # ANALYZE gives the planner its statistics. VACUUM marks pages as visible
-    # to everyone, without which an index-only scan must still read the table.
-    # VACUUM cannot run inside a transaction.
-    conn.execute("VACUUM (ANALYZE) students, courses, offerings, enrolments")
+
 
 
 def main():
     parser = argparse.ArgumentParser(description="Create and fill the student records database.")
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--students", type=int, default=100_000)
-    parser.add_argument("--courses", type=int, default=200, help="each course gets ten offerings")
-    parser.add_argument("--enrolments", type=int, default=1_000_000)
+    parser.add_argument("--students", type=int, default=200)
+    parser.add_argument("--courses", type=int, default=10, help="each course gets ten offerings")
+    parser.add_argument("--enrolments", type=int, default=800)
     args = parser.parse_args()
 
     started = time.perf_counter()

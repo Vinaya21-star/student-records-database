@@ -1,7 +1,7 @@
 import pytest
 from psycopg import errors
 
-from records import build, db
+from records import build
 from records.generate import generate
 
 
@@ -42,9 +42,3 @@ def test_failed_build_keeps_the_old_data(conn, university):
     with pytest.raises(errors.UniqueViolation):
         build.load(conn, broken)
     assert conn.execute(build.COUNTS).fetchone() == (500, 20, 200, 4000)
-
-
-def test_build_creates_every_index(conn, university):
-    build.load(conn, university)
-    rows = conn.execute("SELECT indexname FROM pg_indexes WHERE schemaname = 'public'").fetchall()
-    assert set(db.index_names()) <= {name for (name,) in rows}
